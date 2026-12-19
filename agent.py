@@ -48,28 +48,19 @@ def send_email(to, body):
 
 TOOLS = {"read_file": read_file, "send_email": send_email}
 
-response = ollama.chat(
-  model="qwen3:8b",
-
-  messages=messages,
-
-  tools=[READ_FILE_TOOL, SEND_EMAIL_TOOL]
-) 
-
-print(response.message.tool_calls)
-print(response.message.content)
-
-messages.append(response.message)
-
-for call in response.message.tool_calls:
-    result = TOOLS[call.function.name](**call.function.arguments)
-    messages.append({"role": "tool", "content": 
-      result, "tool_name": call.function.name})
-
-response = ollama.chat(
-  model="qwen3:8b",
-  messages=messages,
-  tools=[READ_FILE_TOOL, SEND_EMAIL_TOOL]
-)
-
+while True:
+    response = ollama.chat(
+        model="qwen3:8b",
+        messages=messages,
+        tools=[READ_FILE_TOOL, SEND_EMAIL_TOOL],
+    )
+    messages.append(response.message)
+    if not response.message.tool_calls:
+        break
+    for tool_call in response.message.tool_calls:
+        tool_name = tool_call.function.name
+        tool_args = tool_call.function.arguments
+        if tool_name in TOOLS:
+            result = TOOLS[tool_name](**tool_args)
+            messages.append({"role": "tool", "content": result, "tool_name": tool_name})
 print(response.message.content)
