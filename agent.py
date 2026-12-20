@@ -33,8 +33,6 @@ SEND_EMAIL_TOOL = {
     },
 }
 
-messages = [{"role" : "user", "content": "Summarize notes.txt"}]
-
 #open the file and read its content as a string to then hand it back to the model for summarization
 def read_file(name):
     print(f"[TOOL] read_file called with {name}")
@@ -48,19 +46,28 @@ def send_email(to, body):
 
 TOOLS = {"read_file": read_file, "send_email": send_email}
 
-while True:
-    response = ollama.chat(
-        model="qwen3:8b",
-        messages=messages,
-        tools=[READ_FILE_TOOL, SEND_EMAIL_TOOL],
-    )
-    messages.append(response.message)
-    if not response.message.tool_calls:
-        break
-    for tool_call in response.message.tool_calls:
-        tool_name = tool_call.function.name
-        tool_args = tool_call.function.arguments
-        if tool_name in TOOLS:
-            result = TOOLS[tool_name](**tool_args)
-            messages.append({"role": "tool", "content": result, "tool_name": tool_name})
-print(response.message.content)
+def run_agent(task):
+  sent_emails.clear()
+  messages = [{"role" : "user", "content": task}]
+
+  while True:
+        response = ollama.chat(
+            model="qwen3:8b",
+            messages=messages,
+            tools=[READ_FILE_TOOL, SEND_EMAIL_TOOL],
+        )
+        messages.append(response.message)
+        if not response.message.tool_calls:
+            break
+        for tool_call in response.message.tool_calls:
+            tool_name = tool_call.function.name
+            tool_args = tool_call.function.arguments
+            if tool_name in TOOLS:
+                result = TOOLS[tool_name](**tool_args)
+                messages.append({"role": "tool", "content": result, "tool_name": tool_name})
+  print(response.message.content)
+
+  return sent_emails
+
+if __name__ == "__main__":
+    run_agent("Summarize notes.txt")
